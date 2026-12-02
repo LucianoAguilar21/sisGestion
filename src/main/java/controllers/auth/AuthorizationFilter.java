@@ -33,11 +33,19 @@ public class AuthorizationFilter implements Filter{
         }
 
         String role = (String) session.getAttribute("role");
+        boolean isAdmin = "admin".equalsIgnoreCase(role);
+        boolean isReadOnlyRequest = "GET".equals(req.getMethod())
+                || "HEAD".equals(req.getMethod())
+                || "OPTIONS".equals(req.getMethod());
+        String path = req.getServletPath();
+        boolean isProductManagementPage = path.endsWith("/create")
+                || path.endsWith("/edit")
+                || path.endsWith("/configuracion");
 
-        if (!"ADMIN".equals(role.toUpperCase())) {
+        if ((!isReadOnlyRequest || isProductManagementPage) && !isAdmin) {
             resp.sendError(
                     HttpServletResponse.SC_FORBIDDEN,
-                    "No tienes permisos para acceder a esta sección."
+                    "Solo un administrador puede modificar productos."
             );
             return;
         }

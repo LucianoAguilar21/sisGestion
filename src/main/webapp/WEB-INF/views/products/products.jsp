@@ -1,24 +1,211 @@
+<section class="products-page"
+         data-context-path="${pageContext.request.contextPath}"
+         data-admin="${isAdmin}">
+    <div class="products-heading">
+        <div>
+            <p class="products-eyebrow">Inventario</p>
+            <h1>Productos</h1>
+            <p>Consulta y administra el catálogo de productos.</p>
+        </div>
+        <c:if test="${isAdmin}">
+            <a class="product-button product-button-primary"
+               href="${pageContext.request.contextPath}/products/create">Nuevo producto</a>
+        </c:if>
+    </div>
 
-    <p>
-        <c:out value="${mensaje}"/>
-    </p>
+    <c:if test="${not empty param.created}">
+        <div class="product-notice">Producto creado correctamente.</div>
+    </c:if>
+    <c:if test="${not empty param.updated}">
+        <div class="product-notice">Producto actualizado correctamente.</div>
+    </c:if>
 
+    <form class="products-filters" id="product-filters">
+        <label>
+            Nombre
+            <input type="search" name="name" placeholder="Buscar por nombre">
+        </label>
+        <label>
+            Código de barras
+            <input type="search" name="barcode" placeholder="Buscar código de barras">
+        </label>
+        <label>
+            ID interno
+            <input type="number" name="id" min="1" placeholder="Buscar por ID">
+        </label>
+        <button class="product-button product-button-secondary" type="submit">Buscar</button>
+        <button class="product-button product-button-plain" type="reset">Limpiar</button>
+    </form>
 
-         <table >
+    <div class="products-table-wrap">
+        <table class="products-table">
+            <thead>
+            <tr>
+                <th>ID</th>
+                <th>Nombre</th>
+                <th>Código de barras</th>
+                <th>Precio</th>
+                <th>Stock</th>
+                <c:if test="${isAdmin}"><th>Acciones</th></c:if>
+            </tr>
+            </thead>
+            <tbody id="products-body">
+            <tr><td colspan="${isAdmin ? 6 : 5}" class="products-state">Cargando productos...</td></tr>
+            </tbody>
+        </table>
+    </div>
 
-                <tr>
-                    <th>ID</th>
-                    <th>Nombre</th>
-                    <th>Precio</th>
-                </tr>
+    <div class="products-table-footer">
+        <span id="products-count" aria-live="polite"></span>
+        <nav class="products-pagination" aria-label="Paginación de productos">
+            <button type="button" class="product-button product-button-plain" id="products-previous">Anterior</button>
+            <span id="products-page"></span>
+            <button type="button" class="product-button product-button-plain" id="products-next">Siguiente</button>
+        </nav>
+    </div>
+</section>
 
-               <c:forEach var="product" items="${products}">
-                   <tr>
-                       <td>${product.id}</td>
-                       <td><c:out value="${product.name}"/></td>
-                       <td><c:out value="${product.price}"/></td>
-                   </tr>
-               </c:forEach>
+<script>
+(() => {
+    const root = document.querySelector(".products-page");
+    const contextPath = root.dataset.contextPath;
+    const isAdmin = root.dataset.admin === "true";
+    const filters = document.getElementById("product-filters");
+    const body = document.getElementById("products-body");
+    const count = document.getElementById("products-count");
+    const pageLabel = document.getElementById("products-page");
+    const previous = document.getElementById("products-previous");
+    const next = document.getElementById("products-next");
+    let page = 1;
+    let totalPages = 1;
+    let searchTimer;
 
-            </table>
+    function addCell(row, value) {
+        const cell = document.createElement("td");
+        cell.textContent = value == null || value === "" ? "—" : value;
+        row.appendChild(cell);
+    }
 
+    function showState(message) {
+        body.replaceChildren();
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+        cell.colSpan = isAdmin ? 6 : 5;
+        cell.className = "products-state";
+        cell.textContent = message;
+        row.appendChild(cell);
+        body.appendChild(row);
+    }
+
+    function renderProducts(products) {
+        body.replaceChildren();
+        if (products.length === 0) {
+            showState("No se encontraron productos con esos filtros.");
+            return;
+        }
+
+        products.forEach((product) => {
+            const row = document.createElement("tr");
+            addCell(row, product.id);
+            addCell(row, product.name);
+            addCell(row, product.barcode);
+            addCell(row, Number(product.price).toLocaleString("es-AR", {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            }));
+            addCell(row, product.stock);
+
+            if (isAdmin) {
+                const actions = document.createElement("td");
+                actions.className = "product-actions";
+                const edit = document.createElement("a");
+                edit.className = "product-button product-button-plain";
+                edit.href = contextPath + "/products/edit?id=" + encodeURIComponent(product.id);
+                edit.textContent = "Editar";
+                actions.appendChild(edit);
+
+                const remove = document.createElement("button");
+                remove.type = "button";
+                remove.className = "product-button product-button-danger";
+                remove.textContent = "Eliminar";
+                remove.addEventListener("click", () => deleteProduct(product.id));
+                actions.appendChild(remove);
+                row.appendChild(actions);
+            }
+            body.appendChild(row);
+        });
+    }
+
+    async function loadProducts() {
+        showState("Cargando productos...");
+        const query = new URLSearchParams(new FormData(filters));
+        query.set("page", page);
+        try {
+            const response = await fetch(contextPath + "/products/data?" + query.toString(), {
+                headers: { "Accept": "application/json" }
+            });
+            if (!response.ok) {
+                throw new Error("No se pudieron cargar los productos.");
+            }
+            const data = await response.json();
+            page = data.page;
+            totalPages = data.totalPages;
+            renderProducts(data.items);
+            count.textContent = data.totalItems + (data.totalItems === 1 ? " producto" : " productos");
+            pageLabel.textContent = "Página " + page + " de " + totalPages;
+            previous.disabled = page <= 1;
+            next.disabled = page >= totalPages;
+        } catch (error) {
+            showState(error.message);
+        }
+    }
+
+    async function deleteProduct(id) {
+        if (!window.confirm("¿Quieres eliminar este producto?")) {
+            return;
+        }
+        const response = await fetch(contextPath + "/products", {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
+            body: new URLSearchParams({ id })
+        });
+        if (!response.ok) {
+            window.alert("No se pudo eliminar el producto.");
+            return;
+        }
+        await loadProducts();
+    }
+
+    filters.addEventListener("submit", (event) => {
+        event.preventDefault();
+        page = 1;
+        loadProducts();
+    });
+    filters.addEventListener("input", () => {
+        window.clearTimeout(searchTimer);
+        searchTimer = window.setTimeout(() => {
+            page = 1;
+            loadProducts();
+        }, 300);
+    });
+    filters.addEventListener("reset", () => {
+        window.setTimeout(() => {
+            page = 1;
+            loadProducts();
+        }, 0);
+    });
+    previous.addEventListener("click", () => {
+        if (page > 1) {
+            page--;
+            loadProducts();
+        }
+    });
+    next.addEventListener("click", () => {
+        if (page < totalPages) {
+            page++;
+            loadProducts();
+        }
+    });
+    loadProducts();
+})();
+</script>

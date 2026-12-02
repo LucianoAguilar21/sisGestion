@@ -15,7 +15,7 @@ public class NullProduct extends Product {
     }
 
     public NullProduct() {
-        super(0, "No product", 0.0, 0);
+        super(0, "No product", null, 0.0, 0);
     }
 
     public boolean isNull() {

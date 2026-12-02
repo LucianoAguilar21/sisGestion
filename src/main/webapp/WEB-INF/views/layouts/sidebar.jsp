@@ -31,18 +31,36 @@
             </li>
 
 
-            <c:if test="${role == 'admin'}">
-                <li>
-                    <a href="${pageContext.request.contextPath}/products"
-                       class="sidebar-link<c:if test="${fn:contains(currentUri, '/products')}"> is-active</c:if>">
+            <li class="products-menu">
+                <details<c:if test="${fn:contains(currentUri, '/products')}"> open</c:if>>
+                    <summary class="sidebar-link products-toggle<c:if test="${fn:contains(currentUri, '/products')}"> is-active</c:if>">
                         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
                             <path d="m3 8 9-5 9 5-9 5-9-5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
                             <path d="M3 8v8l9 5 9-5V8M12 13v8" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
                         </svg>
                         Productos
-                    </a>
-                </li>
-            </c:if>
+                        <svg class="products-chevron" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="m7 10 5 5 5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </summary>
+                    <ul class="sidebar-submenu">
+                        <li>
+                            <a href="${pageContext.request.contextPath}/products"
+                               class="sidebar-sublink<c:if test="${fn:endsWith(currentUri, '/products')}"> is-active</c:if>">
+                                Ver productos
+                            </a>
+                        </li>
+                        <c:if test="${role == 'admin'}">
+                            <li>
+                                <a href="${pageContext.request.contextPath}/products/configuracion"
+                                   class="sidebar-sublink<c:if test="${fn:contains(currentUri, '/products/configuracion')}"> is-active</c:if>">
+                                    Menu de Configuracion
+                                </a>
+                            </li>
+                        </c:if>
+                    </ul>
+                </details>
+            </li>
 
 
             <li>
