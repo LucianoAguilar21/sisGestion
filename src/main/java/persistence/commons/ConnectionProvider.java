@@ -13,7 +13,6 @@ public class ConnectionProvider {
     private static String url;
     private static String username;
     private static String password;
-    private static Connection connection;
 
     static {
         Properties properties = new Properties();
@@ -55,10 +54,6 @@ public class ConnectionProvider {
         } catch (ClassNotFoundException e) {
             throw new SQLException(e);
         }
-        if (connection == null) {
-            connection = DriverManager.getConnection(url, username, password);
-            System.out.println("Conexion exitosa a MySQL");
-        }
-        return connection;
+        return DriverManager.getConnection(url, username, password);
     }
 }

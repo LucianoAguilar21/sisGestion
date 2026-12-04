@@ -140,9 +140,15 @@ body {
 .products-filters label,
 .product-form label { display: flex; flex: 1 1 180px; flex-direction: column; gap: 7px; color: #52637a; font-size: 12px; font-weight: 700; }
 .products-filters input,
-.product-form input { width: 100%; min-height: 42px; padding: 9px 11px; border: 1px solid #dce3ed; border-radius: 8px; background: #fff; color: var(--sg-ink); font: inherit; font-size: 14px; }
+.product-form input,
+.product-form select,
+.product-form textarea { width: 100%; min-height: 42px; padding: 9px 11px; border: 1px solid #dce3ed; border-radius: 8px; background: #fff; color: var(--sg-ink); font: inherit; font-size: 14px; }
 .products-filters input:focus,
-.product-form input:focus { outline: 2px solid rgba(19, 123, 120, .2); border-color: var(--sg-teal); }
+.product-form input:focus,
+.product-form select:focus,
+.product-form textarea:focus { outline: 2px solid rgba(19, 123, 120, .2); border-color: var(--sg-teal); }
+.product-form .product-checkbox { flex-direction: row; align-items: center; }
+.product-form .product-checkbox input { width: 18px; min-height: 18px; }
 .product-button { display: inline-flex; min-height: 38px; align-items: center; justify-content: center; padding: 8px 13px; border: 1px solid transparent; border-radius: 8px; font: inherit; font-size: 13px; font-weight: 700; text-decoration: none !important; white-space: nowrap; cursor: pointer; }
 .product-button:disabled { opacity: .45; cursor: not-allowed; }
 .product-button-primary { background: var(--sg-teal); color: #fff !important; }

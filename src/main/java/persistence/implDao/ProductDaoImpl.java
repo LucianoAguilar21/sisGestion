@@ -1,6 +1,8 @@
 package persistence.implDao;
 
+import models.Category;
 import models.Product;
+import models.TaxRate;
 import models.nullObjects.NullProduct;
 import persistence.commons.ConnectionProvider;
 import persistence.commons.MissingDataException;
@@ -10,21 +12,36 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
+import java.sql.Types;
 import java.util.ArrayList;
 import java.util.List;
 
 public class ProductDaoImpl implements ProductDao {
+    private static final String PRODUCT_SELECT =
+            "SELECT p.id, p.category_id, c.name AS category_name, p.tax_rate_id, "
+                    + "tr.name AS tax_rate_name, tr.rate AS tax_rate, p.code, p.name, p.description, "
+                    + "p.sale_price_net, p.min_stock, COALESCE(i.stock, 0) AS stock, p.active, "
+                    + "p.created_at, p.updated_at "
+                    + "FROM products p "
+                    + "JOIN categories c ON c.id = p.category_id "
+                    + "JOIN tax_rates tr ON tr.id = p.tax_rate_id "
+                    + "LEFT JOIN inventory i ON i.product_id = p.id ";
+
     @Override
     public Product findbyID(Integer id) {
-        String sql = "SELECT id, name, barcode, price, stock FROM products WHERE id = ?";
-        try (PreparedStatement st = ConnectionProvider.getConnection().prepareStatement(sql)) {
-            st.setInt(1, id);
-            try (ResultSet rs = st.executeQuery()) {
-                if (rs.next()) {
-                    return mapProduct(rs);
-                }
+        return id == null ? NullProduct.build() : findById(id.longValue());
+    }
+
+    @Override
+    public Product findById(long id) {
+        String sql = PRODUCT_SELECT + "WHERE p.id = ?";
+        try (Connection connection = ConnectionProvider.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setLong(1, id);
+            try (ResultSet result = statement.executeQuery()) {
+                return result.next() ? mapProduct(result) : NullProduct.build();
             }
-            return NullProduct.build();
         } catch (SQLException e) {
             throw new MissingDataException(e);
         }
@@ -32,12 +49,13 @@ public class ProductDaoImpl implements ProductDao {
 
     @Override
     public List<Product> findAll() {
-        String sql = "SELECT id, name, barcode, price, stock FROM products ORDER BY id";
-        try (PreparedStatement st = ConnectionProvider.getConnection().prepareStatement(sql);
-             ResultSet rs = st.executeQuery()) {
+        String sql = PRODUCT_SELECT + "ORDER BY p.id";
+        try (Connection connection = ConnectionProvider.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql);
+             ResultSet result = statement.executeQuery()) {
             List<Product> products = new ArrayList<>();
-            while (rs.next()) {
-                products.add(mapProduct(rs));
+            while (result.next()) {
+                products.add(mapProduct(result));
             }
             return products;
         } catch (SQLException e) {
@@ -51,20 +69,19 @@ public class ProductDaoImpl implements ProductDao {
     }
 
     @Override
-    public List<Product> findPage(String name, String barcode, Integer id, int offset, int limit) {
-        String sql = "SELECT id, name, barcode, price, stock FROM products"
-                + " WHERE (? IS NULL OR name LIKE ?)"
-                + " AND (? IS NULL OR barcode LIKE ?)"
-                + " AND (? IS NULL OR id = ?)"
-                + " ORDER BY id LIMIT ? OFFSET ?";
-        try (PreparedStatement st = ConnectionProvider.getConnection().prepareStatement(sql)) {
-            setFilters(st, name, barcode, id);
-            st.setInt(7, limit);
-            st.setInt(8, offset);
-            try (ResultSet rs = st.executeQuery()) {
+    public List<Product> findPage(String name, String code, Long id, int offset, int limit) {
+        String sql = PRODUCT_SELECT + "WHERE (? IS NULL OR p.name LIKE ?) "
+                + "AND (? IS NULL OR p.code LIKE ?) AND (? IS NULL OR p.id = ?) "
+                + "ORDER BY p.id LIMIT ? OFFSET ?";
+        try (Connection connection = ConnectionProvider.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            setFilters(statement, name, code, id);
+            statement.setInt(7, limit);
+            statement.setInt(8, offset);
+            try (ResultSet result = statement.executeQuery()) {
                 List<Product> products = new ArrayList<>();
-                while (rs.next()) {
-                    products.add(mapProduct(rs));
+                while (result.next()) {
+                    products.add(mapProduct(result));
                 }
                 return products;
             }
@@ -74,16 +91,15 @@ public class ProductDaoImpl implements ProductDao {
     }
 
     @Override
-    public int countFiltered(String name, String barcode, Integer id) {
-        String sql = "SELECT COUNT(*) FROM products"
-                + " WHERE (? IS NULL OR name LIKE ?)"
-                + " AND (? IS NULL OR barcode LIKE ?)"
-                + " AND (? IS NULL OR id = ?)";
-        try (PreparedStatement st = ConnectionProvider.getConnection().prepareStatement(sql)) {
-            setFilters(st, name, barcode, id);
-            try (ResultSet rs = st.executeQuery()) {
-                rs.next();
-                return rs.getInt(1);
+    public int countFiltered(String name, String code, Long id) {
+        String sql = "SELECT COUNT(*) FROM products p WHERE (? IS NULL OR p.name LIKE ?) "
+                + "AND (? IS NULL OR p.code LIKE ?) AND (? IS NULL OR p.id = ?)";
+        try (Connection connection = ConnectionProvider.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            setFilters(statement, name, code, id);
+            try (ResultSet result = statement.executeQuery()) {
+                result.next();
+                return result.getInt(1);
             }
         } catch (SQLException e) {
             throw new MissingDataException(e);
@@ -91,14 +107,85 @@ public class ProductDaoImpl implements ProductDao {
     }
 
     @Override
+    public boolean codeExists(String code, long excludingId) {
+        String sql = "SELECT 1 FROM products WHERE code = ? AND id <> ? LIMIT 1";
+        try (Connection connection = ConnectionProvider.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, code);
+            statement.setLong(2, excludingId);
+            try (ResultSet result = statement.executeQuery()) {
+                return result.next();
+            }
+        } catch (SQLException e) {
+            throw new MissingDataException(e);
+        }
+    }
+
+    @Override
+    public List<Category> findActiveCategories() {
+        String sql = "SELECT id, name, description FROM categories WHERE active = TRUE ORDER BY name";
+        try (Connection connection = ConnectionProvider.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql);
+             ResultSet result = statement.executeQuery()) {
+            List<Category> categories = new ArrayList<>();
+            while (result.next()) {
+                categories.add(new Category(result.getInt("id"), result.getString("name"),
+                        result.getString("description")));
+            }
+            return categories;
+        } catch (SQLException e) {
+            throw new MissingDataException(e);
+        }
+    }
+
+    @Override
+    public List<TaxRate> findActiveTaxRates() {
+        String sql = "SELECT id, code, name, rate FROM tax_rates WHERE active = TRUE ORDER BY rate";
+        try (Connection connection = ConnectionProvider.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql);
+             ResultSet result = statement.executeQuery()) {
+            List<TaxRate> rates = new ArrayList<>();
+            while (result.next()) {
+                rates.add(new TaxRate(result.getInt("id"), result.getString("code"),
+                        result.getString("name"), result.getBigDecimal("rate")));
+            }
+            return rates;
+        } catch (SQLException e) {
+            throw new MissingDataException(e);
+        }
+    }
+
+    @Override
     public int insert(Product product) {
-        String sql = "INSERT INTO products (name, barcode, price, stock) VALUES (?, ?, ?, ?)";
-        try (PreparedStatement st = ConnectionProvider.getConnection().prepareStatement(sql)) {
-            st.setString(1, product.getName());
-            st.setString(2, product.getBarcode());
-            st.setDouble(3, product.getPrice());
-            st.setInt(4, product.getStock());
-            return st.executeUpdate();
+        String insertProduct = "INSERT INTO products "
+                + "(category_id, tax_rate_id, code, name, description, sale_price_net, min_stock, active) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+        String insertInventory = "INSERT INTO inventory (product_id, stock, average_cost_net) VALUES (?, 0, 0)";
+        try (Connection connection = ConnectionProvider.getConnection()) {
+            boolean previousAutoCommit = connection.getAutoCommit();
+            connection.setAutoCommit(false);
+            try (PreparedStatement statement = connection.prepareStatement(insertProduct, Statement.RETURN_GENERATED_KEYS)) {
+                bindProduct(statement, product);
+                int inserted = statement.executeUpdate();
+                try (ResultSet keys = statement.getGeneratedKeys()) {
+                    if (!keys.next()) {
+                        throw new SQLException("No se generó el identificador del producto.");
+                    }
+                    long productId = keys.getLong(1);
+                    try (PreparedStatement inventory = connection.prepareStatement(insertInventory)) {
+                        inventory.setLong(1, productId);
+                        inventory.executeUpdate();
+                    }
+                    product.setId(productId);
+                }
+                connection.commit();
+                return inserted;
+            } catch (SQLException | RuntimeException e) {
+                connection.rollback();
+                throw e;
+            } finally {
+                connection.setAutoCommit(previousAutoCommit);
+            }
         } catch (SQLException e) {
             throw new MissingDataException(e);
         }
@@ -106,14 +193,13 @@ public class ProductDaoImpl implements ProductDao {
 
     @Override
     public int update(Product product) {
-        String sql = "UPDATE products SET name = ?, barcode = ?, price = ?, stock = ? WHERE id = ?";
-        try (PreparedStatement st = ConnectionProvider.getConnection().prepareStatement(sql)) {
-            st.setString(1, product.getName());
-            st.setString(2, product.getBarcode());
-            st.setDouble(3, product.getPrice());
-            st.setInt(4, product.getStock());
-            st.setInt(5, product.getId());
-            return st.executeUpdate();
+        String sql = "UPDATE products SET category_id = ?, tax_rate_id = ?, code = ?, name = ?, "
+                + "description = ?, sale_price_net = ?, min_stock = ?, active = ? WHERE id = ?";
+        try (Connection connection = ConnectionProvider.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            bindProduct(statement, product);
+            statement.setLong(9, product.getId());
+            return statement.executeUpdate();
         } catch (SQLException e) {
             throw new MissingDataException(e);
         }
@@ -121,46 +207,71 @@ public class ProductDaoImpl implements ProductDao {
 
     @Override
     public int delete(Product product) {
-        String sql = "DELETE FROM products WHERE id = ?";
-        try (PreparedStatement st = ConnectionProvider.getConnection().prepareStatement(sql)) {
-            st.setInt(1, product.getId());
-            return st.executeUpdate();
+        String sql = "UPDATE products SET active = FALSE WHERE id = ?";
+        try (Connection connection = ConnectionProvider.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setLong(1, product.getId());
+            return statement.executeUpdate();
         } catch (SQLException e) {
             throw new MissingDataException(e);
         }
     }
 
-    private void setFilters(PreparedStatement st, String name, String barcode, Integer id) throws SQLException {
-        if (name == null) {
-            st.setNull(1, java.sql.Types.VARCHAR);
-            st.setNull(2, java.sql.Types.VARCHAR);
+    private void bindProduct(PreparedStatement statement, Product product) throws SQLException {
+        statement.setInt(1, product.getCategoryId());
+        statement.setInt(2, product.getTaxRateId());
+        statement.setString(3, product.getCode());
+        statement.setString(4, product.getName());
+        if (product.getDescription() == null || product.getDescription().isBlank()) {
+            statement.setNull(5, Types.VARCHAR);
         } else {
-            st.setString(1, name);
-            st.setString(2, "%" + name + "%");
+            statement.setString(5, product.getDescription());
         }
-        if (barcode == null) {
-            st.setNull(3, java.sql.Types.VARCHAR);
-            st.setNull(4, java.sql.Types.VARCHAR);
-        } else {
-            st.setString(3, barcode);
-            st.setString(4, "%" + barcode + "%");
-        }
+        statement.setBigDecimal(6, product.getSalePriceNet());
+        statement.setBigDecimal(7, product.getMinStock());
+        statement.setBoolean(8, product.isActive());
+    }
+
+    private void setFilters(PreparedStatement statement, String name, String code, Long id) throws SQLException {
+        setStringFilter(statement, 1, 2, name);
+        setStringFilter(statement, 3, 4, code);
         if (id == null) {
-            st.setNull(5, java.sql.Types.INTEGER);
-            st.setNull(6, java.sql.Types.INTEGER);
+            statement.setNull(5, Types.BIGINT);
+            statement.setNull(6, Types.BIGINT);
         } else {
-            st.setInt(5, id);
-            st.setInt(6, id);
+            statement.setLong(5, id);
+            statement.setLong(6, id);
         }
     }
 
-    private Product mapProduct(ResultSet rs) throws SQLException {
+    private void setStringFilter(PreparedStatement statement, int valueIndex, int likeIndex, String value)
+            throws SQLException {
+        if (value == null) {
+            statement.setNull(valueIndex, Types.VARCHAR);
+            statement.setNull(likeIndex, Types.VARCHAR);
+        } else {
+            statement.setString(valueIndex, value);
+            statement.setString(likeIndex, "%" + value + "%");
+        }
+    }
+
+    private Product mapProduct(ResultSet result) throws SQLException {
         return new Product(
-                rs.getInt("id"),
-                rs.getString("name"),
-                rs.getString("barcode"),
-                rs.getDouble("price"),
-                rs.getInt("stock")
+                result.getLong("id"),
+                result.getInt("category_id"),
+                result.getString("category_name"),
+                result.getInt("tax_rate_id"),
+                result.getString("tax_rate_name"),
+                result.getBigDecimal("tax_rate"),
+                result.getString("code"),
+                result.getString("name"),
+                result.getString("description"),
+                result.getBigDecimal("sale_price_net"),
+                result.getBigDecimal("min_stock"),
+                result.getBigDecimal("stock"),
+                result.getBoolean("active"),
+                result.getTimestamp("created_at").toLocalDateTime(),
+                result.getTimestamp("updated_at").toLocalDateTime()
         );
     }
 }

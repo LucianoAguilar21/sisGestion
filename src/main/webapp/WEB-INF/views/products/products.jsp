@@ -5,7 +5,7 @@
         <div>
             <p class="products-eyebrow">Inventario</p>
             <h1>Productos</h1>
-            <p>Consulta y administra el catálogo de productos.</p>
+            <p>Consulta el catálogo y el estado del inventario.</p>
         </div>
         <c:if test="${isAdmin}">
             <a class="product-button product-button-primary"
@@ -21,16 +21,13 @@
     </c:if>
 
     <form class="products-filters" id="product-filters">
-        <label>
-            Nombre
+        <label>Código o nombre
             <input type="search" name="name" placeholder="Buscar por nombre">
         </label>
-        <label>
-            Código de barras
-            <input type="search" name="barcode" placeholder="Buscar código de barras">
+        <label>Código interno
+            <input type="search" name="code" placeholder="Buscar por código">
         </label>
-        <label>
-            ID interno
+        <label>ID
             <input type="number" name="id" min="1" placeholder="Buscar por ID">
         </label>
         <button class="product-button product-button-secondary" type="submit">Buscar</button>
@@ -41,16 +38,13 @@
         <table class="products-table">
             <thead>
             <tr>
-                <th>ID</th>
-                <th>Nombre</th>
-                <th>Código de barras</th>
-                <th>Precio</th>
-                <th>Stock</th>
+                <th>ID</th><th>Código</th><th>Nombre</th><th>Categoría</th>
+                <th>Impuesto</th><th>Precio neto</th><th>Stock</th><th>Estado</th>
                 <c:if test="${isAdmin}"><th>Acciones</th></c:if>
             </tr>
             </thead>
             <tbody id="products-body">
-            <tr><td colspan="${isAdmin ? 6 : 5}" class="products-state">Cargando productos...</td></tr>
+            <tr><td colspan="${isAdmin ? 9 : 8}" class="products-state">Cargando productos...</td></tr>
             </tbody>
         </table>
     </div>
@@ -90,7 +84,7 @@
         body.replaceChildren();
         const row = document.createElement("tr");
         const cell = document.createElement("td");
-        cell.colSpan = isAdmin ? 6 : 5;
+        cell.colSpan = isAdmin ? 9 : 8;
         cell.className = "products-state";
         cell.textContent = message;
         row.appendChild(cell);
@@ -103,33 +97,35 @@
             showState("No se encontraron productos con esos filtros.");
             return;
         }
-
         products.forEach((product) => {
             const row = document.createElement("tr");
             addCell(row, product.id);
+            addCell(row, product.code);
             addCell(row, product.name);
-            addCell(row, product.barcode);
-            addCell(row, Number(product.price).toLocaleString("es-AR", {
+            addCell(row, product.category);
+            addCell(row, product.taxRateName);
+            addCell(row, Number(product.salePriceNet).toLocaleString("es-AR", {
                 minimumFractionDigits: 2,
                 maximumFractionDigits: 2
             }));
-            addCell(row, product.stock);
-
+            addCell(row, product.stock + " (mín. " + product.minStock + ")");
+            addCell(row, product.active ? "Activo" : "Inactivo");
             if (isAdmin) {
                 const actions = document.createElement("td");
                 actions.className = "product-actions";
                 const edit = document.createElement("a");
                 edit.className = "product-button product-button-plain";
                 edit.href = contextPath + "/products/edit?id=" + encodeURIComponent(product.id);
-                edit.textContent = "Editar";
+                edit.textContent = product.active ? "Editar" : "Reactivar";
                 actions.appendChild(edit);
-
-                const remove = document.createElement("button");
-                remove.type = "button";
-                remove.className = "product-button product-button-danger";
-                remove.textContent = "Eliminar";
-                remove.addEventListener("click", () => deleteProduct(product.id));
-                actions.appendChild(remove);
+                if (product.active) {
+                    const remove = document.createElement("button");
+                    remove.type = "button";
+                    remove.className = "product-button product-button-danger";
+                    remove.textContent = "Desactivar";
+                    remove.addEventListener("click", () => deactivateProduct(product.id));
+                    actions.appendChild(remove);
+                }
                 row.appendChild(actions);
             }
             body.appendChild(row);
@@ -144,9 +140,7 @@
             const response = await fetch(contextPath + "/products/data?" + query.toString(), {
                 headers: { "Accept": "application/json" }
             });
-            if (!response.ok) {
-                throw new Error("No se pudieron cargar los productos.");
-            }
+            if (!response.ok) throw new Error("No se pudieron cargar los productos.");
             const data = await response.json();
             page = data.page;
             totalPages = data.totalPages;
@@ -160,17 +154,15 @@
         }
     }
 
-    async function deleteProduct(id) {
-        if (!window.confirm("¿Quieres eliminar este producto?")) {
-            return;
-        }
+    async function deactivateProduct(id) {
+        if (!window.confirm("¿Quieres desactivar este producto?")) return;
         const response = await fetch(contextPath + "/products", {
             method: "POST",
             headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
             body: new URLSearchParams({ id })
         });
         if (!response.ok) {
-            window.alert("No se pudo eliminar el producto.");
+            window.alert("No se pudo desactivar el producto.");
             return;
         }
         await loadProducts();
@@ -188,23 +180,15 @@
             loadProducts();
         }, 300);
     });
-    filters.addEventListener("reset", () => {
-        window.setTimeout(() => {
-            page = 1;
-            loadProducts();
-        }, 0);
-    });
+    filters.addEventListener("reset", () => window.setTimeout(() => {
+        page = 1;
+        loadProducts();
+    }, 0));
     previous.addEventListener("click", () => {
-        if (page > 1) {
-            page--;
-            loadProducts();
-        }
+        if (page > 1) { page--; loadProducts(); }
     });
     next.addEventListener("click", () => {
-        if (page < totalPages) {
-            page++;
-            loadProducts();
-        }
+        if (page < totalPages) { page++; loadProducts(); }
     });
     loadProducts();
 })();

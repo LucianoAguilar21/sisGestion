@@ -8,6 +8,7 @@ import models.Product;
 import services.ProductService;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.util.List;
 
 @WebServlet("/products/data")
@@ -28,14 +29,14 @@ public class ProductDataServlet extends HttpServlet {
 
         try {
             int page = parsePositiveInt(req.getParameter("page"), 1);
-            Integer id = parseOptionalInt(req.getParameter("id"));
+            Long id = parseOptionalLong(req.getParameter("id"));
             String name = trimToNull(req.getParameter("name"));
-            String barcode = trimToNull(req.getParameter("barcode"));
-            int totalItems = productService.countProducts(name, barcode, id);
+            String code = trimToNull(req.getParameter("code"));
+            int totalItems = productService.countProducts(name, code, id);
             int totalPages = Math.max(1, (int) Math.ceil((double) totalItems / PAGE_SIZE));
             page = Math.min(page, totalPages);
             List<Product> products = productService.findProducts(
-                    name, barcode, id, (page - 1) * PAGE_SIZE, PAGE_SIZE
+                    name, code, id, (page - 1) * PAGE_SIZE, PAGE_SIZE
             );
 
             StringBuilder json = new StringBuilder("{\"items\":[");
@@ -45,15 +46,20 @@ public class ProductDataServlet extends HttpServlet {
                     json.append(',');
                 }
                 json.append("{\"id\":").append(product.getId())
+                        .append(",\"code\":\"").append(escapeJson(product.getCode())).append('"')
                         .append(",\"name\":\"").append(escapeJson(product.getName())).append('"')
-                        .append(",\"barcode\":");
-                if (product.getBarcode() == null) {
+                        .append(",\"category\":\"").append(escapeJson(product.getCategoryName())).append('"')
+                        .append(",\"taxRateName\":\"").append(escapeJson(product.getTaxRateName())).append('"')
+                        .append(",\"description\":");
+                if (product.getDescription() == null) {
                     json.append("null");
                 } else {
-                    json.append('"').append(escapeJson(product.getBarcode())).append('"');
+                    json.append('"').append(escapeJson(product.getDescription())).append('"');
                 }
-                json.append(",\"price\":").append(product.getPrice())
-                        .append(",\"stock\":").append(product.getStock()).append('}');
+                json.append(",\"salePriceNet\":").append(decimal(product.getSalePriceNet()))
+                        .append(",\"minStock\":").append(decimal(product.getMinStock()))
+                        .append(",\"stock\":").append(decimal(product.getStock()))
+                        .append(",\"active\":").append(product.isActive()).append('}');
             }
             json.append("],\"page\":").append(page)
                     .append(",\"totalPages\":").append(totalPages)
@@ -75,15 +81,19 @@ public class ProductDataServlet extends HttpServlet {
         return parsed;
     }
 
-    private Integer parseOptionalInt(String value) {
+    private Long parseOptionalLong(String value) {
         if (value == null || value.isBlank()) {
             return null;
         }
-        int parsed = Integer.parseInt(value);
+        long parsed = Long.parseLong(value);
         if (parsed < 1) {
             throw new NumberFormatException();
         }
         return parsed;
+    }
+
+    private String decimal(BigDecimal value) {
+        return value == null ? "0" : value.toPlainString();
     }
 
     private String trimToNull(String value) {

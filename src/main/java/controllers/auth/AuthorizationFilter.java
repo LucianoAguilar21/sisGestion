@@ -9,7 +9,9 @@ import java.io.IOException;
 
 @WebFilter(urlPatterns = {
         "/products",
-        "/products/*"
+        "/products/*",
+        "/users",
+        "/users/*"
 })
 public class AuthorizationFilter implements Filter{
 
@@ -38,14 +40,17 @@ public class AuthorizationFilter implements Filter{
                 || "HEAD".equals(req.getMethod())
                 || "OPTIONS".equals(req.getMethod());
         String path = req.getServletPath();
+        boolean isUserManagement = path.equals("/users") || path.startsWith("/users/");
         boolean isProductManagementPage = path.endsWith("/create")
                 || path.endsWith("/edit")
                 || path.endsWith("/configuracion");
 
-        if ((!isReadOnlyRequest || isProductManagementPage) && !isAdmin) {
+        if (isUserManagement
+                || (!isReadOnlyRequest && !isAdmin)
+                || (isProductManagementPage && !isAdmin)) {
             resp.sendError(
                     HttpServletResponse.SC_FORBIDDEN,
-                    "Solo un administrador puede modificar productos."
+                    "Solo un administrador puede acceder a la administración."
             );
             return;
         }

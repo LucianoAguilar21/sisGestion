@@ -63,17 +63,19 @@
             </li>
 
 
-            <li>
-                <a href="${pageContext.request.contextPath}/users"
-                   class="sidebar-link<c:if test="${fn:contains(currentUri, '/users')}"> is-active</c:if>">
-                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                        <circle cx="9" cy="8" r="3.2" stroke="currentColor" stroke-width="1.7"/>
-                        <path d="M3.5 19c.6-3 2.8-4.5 5.5-4.5s4.9 1.5 5.5 4.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-                        <path d="M16 5.2a3.2 3.2 0 0 1 0 6.1M17.5 14.8c2 .6 3.2 2 3.6 4.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-                    </svg>
-                    Usuarios
-                </a>
-            </li>
+            <c:if test="${role == 'admin'}">
+                <li>
+                    <a href="${pageContext.request.contextPath}/users"
+                       class="sidebar-link<c:if test="${fn:contains(currentUri, '/users')}"> is-active</c:if>">
+                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <circle cx="9" cy="8" r="3.2" stroke="currentColor" stroke-width="1.7"/>
+                            <path d="M3.5 19c.6-3 2.8-4.5 5.5-4.5s4.9 1.5 5.5 4.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                            <path d="M16 5.2a3.2 3.2 0 0 1 0 6.1M17.5 14.8c2 .6 3.2 2 3.6 4.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                        </svg>
+                        Usuarios
+                    </a>
+                </li>
+            </c:if>
         </ul>
     </nav>
 

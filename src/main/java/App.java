@@ -27,9 +27,15 @@ public class App {
 
         String hash = BCrypt.hashpw("password", BCrypt.gensalt(12));
         System.out.println(hash);
-        System.out.println(userDao.insert(new User(0, "John Doe", "john.doe@example.com", "password", Role.USER)));
-        System.out.println(userDao.insert(new User(0, "Aguilar", "aguilar@example.com", "password", Role.ADMIN)));
-        System.out.println(userDao.insert(new User(0, "User", "user@example.com", "password", Role.USER)));
+        User john = new User(0, "John Doe", "john.doe@example.com", null, Role.USER);
+        john.setPassword("password");
+        System.out.println(userDao.insert(john));
+        User admin = new User(0, "Aguilar", "aguilar@example.com", null, Role.ADMIN);
+        admin.setPassword("password");
+        System.out.println(userDao.insert(admin));
+        User user = new User(0, "User", "user@example.com", null, Role.USER);
+        user.setPassword("password");
+        System.out.println(userDao.insert(user));
         System.out.println(userDao.findByEmail("john.doe@example.com"));
 
 

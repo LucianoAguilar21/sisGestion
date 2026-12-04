@@ -1,21 +1,36 @@
 package models;
 import org.mindrot.jbcrypt.BCrypt;
+import java.time.LocalDateTime;
 
 public class User {
 
-    private int id;
+    private long id;
     private String name;
     private String email;
     private String passwordHash;
     private Role role;
+    private boolean active;
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
 
+    public User(long id, String name, String email, String passwordHash, Role role) {
+        this(id, name, email, passwordHash, role, true);
+    }
 
-    public User(int id, String name, String email, String passwordHash, Role role) {
+    public User(long id, String name, String email, String passwordHash, Role role, boolean active) {
+        this(id, name, email, passwordHash, role, active, null, null);
+    }
+
+    public User(long id, String name, String email, String passwordHash, Role role, boolean active,
+                LocalDateTime createdAt, LocalDateTime updatedAt) {
         this.id = id;
         this.name = name;
         this.email = email;
         this.passwordHash = passwordHash;
         this.role = role;
+        this.active = active;
+        this.createdAt = createdAt;
+        this.updatedAt = updatedAt;
     }
 
 
@@ -63,12 +78,28 @@ public class User {
         this.name = name;
     }
 
-    public int getId() {
+    public long getId() {
         return id;
     }
 
-    public void setId(int id) {
+    public void setId(long id) {
         this.id = id;
+    }
+
+    public boolean isActive() {
+        return active;
+    }
+
+    public void setActive(boolean active) {
+        this.active = active;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt;
     }
 
     public boolean isNull() {
@@ -81,8 +112,8 @@ public class User {
                 "id=" + id +
                 ", name='" + name + '\'' +
                 ", email='" + email + '\'' +
-                ", passwordHash='" + passwordHash + '\'' +
                 ", role='" + role.getRoleName() + '\'' +
+                ", active=" + active +
                 '}';
     }
 }
