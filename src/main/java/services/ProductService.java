@@ -3,9 +3,9 @@ package services;
 import models.Product;
 import models.Category;
 import models.TaxRate;
+import models.Supplier;
 import persistence.commons.DaoFactory;
 
-import java.util.List;
 import java.util.List;
 
 public class ProductService {
@@ -39,8 +39,16 @@ public class ProductService {
         return DaoFactory.getProductDao().findActiveTaxRates();
     }
 
+    public List<Supplier> findSuppliersForProduct(Long selectedSupplierId) {
+        return DaoFactory.getProductDao().findSuppliersForProduct(selectedSupplierId);
+    }
+
     public boolean productCodeExists(String code, long excludingId) {
         return DaoFactory.getProductDao().codeExists(code, excludingId);
+    }
+
+    public boolean barCodeExistsForOtherProduct(String code, long excludingProductId) {
+        return DaoFactory.getProductDao().barCodeExistsForOtherProduct(code, excludingProductId);
     }
 
     public int createProduct(Product product) {

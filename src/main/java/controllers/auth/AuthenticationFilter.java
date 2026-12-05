@@ -12,6 +12,10 @@ import java.io.IOException;
         "/dashboard",
         "/products",
         "/products/*",
+        "/categories",
+        "/categories/*",
+        "/suppliers",
+        "/suppliers/*",
         "/users",
         "/users/*"
 })

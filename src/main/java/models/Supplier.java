@@ -13,6 +13,10 @@ public class Supplier {
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
+    public Supplier() {
+        this(0, "", null, null, null, null, false, null, null);
+    }
+
     public Supplier(long id, String businessName, String taxId, String email, String phone, String address,
                     boolean active, LocalDateTime createdAt, LocalDateTime updatedAt) {
         this.id = id;
@@ -44,4 +48,6 @@ public class Supplier {
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }
     public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
+
+    public boolean isNull() { return false; }
 }

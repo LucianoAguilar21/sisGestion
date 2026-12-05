@@ -82,6 +82,7 @@ CREATE TABLE tax_rates (
 
 CREATE TABLE products (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    supplier_id BIGINT NOT NULL,
     category_id INT NOT NULL,
     tax_rate_id INT NOT NULL,
     code VARCHAR(50) NOT NULL UNIQUE,
@@ -137,8 +138,46 @@ CREATE TABLE suppliers (
     INDEX idx_suppliers_active (active)
 ) ENGINE=InnoDB;
 
+ALTER TABLE products
+    ADD CONSTRAINT fk_products_supplier
+        FOREIGN KEY (supplier_id)
+        REFERENCES suppliers(id)
+        ON UPDATE CASCADE
+        ON DELETE RESTRICT,
+    ADD INDEX idx_products_supplier (supplier_id);
+
 -- =====================================================
--- 7. PURCHASES
+-- 7. PRODUCT BARCODES
+-- =====================================================
+
+CREATE TABLE bar_codes (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    code VARCHAR(64) NOT NULL UNIQUE,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE TABLE product_barcodes (
+    product_id BIGINT NOT NULL,
+    bar_code_id BIGINT NOT NULL,
+
+    PRIMARY KEY (product_id, bar_code_id),
+    UNIQUE KEY uk_product_barcodes_bar_code (bar_code_id),
+
+    CONSTRAINT fk_product_barcodes_product
+        FOREIGN KEY (product_id)
+        REFERENCES products(id)
+        ON UPDATE CASCADE
+        ON DELETE RESTRICT,
+
+    CONSTRAINT fk_product_barcodes_bar_code
+        FOREIGN KEY (bar_code_id)
+        REFERENCES bar_codes(id)
+        ON UPDATE CASCADE
+        ON DELETE RESTRICT
+) ENGINE=InnoDB;
+
+-- =====================================================
+-- 8. PURCHASES
 -- Comprobante del proveedor
 -- =====================================================
 
@@ -208,7 +247,7 @@ CREATE TABLE purchases (
 ) ENGINE=InnoDB;
 
 -- =====================================================
--- 8. PURCHASE DETAILS
+-- 9. PURCHASE DETAILS
 -- unit_cost_net = costo unitario sin IVA
 -- tax_rate = alicuota historica aplicada
 -- =====================================================
@@ -265,7 +304,7 @@ CREATE TABLE purchase_details (
 ) ENGINE=InnoDB;
 
 -- =====================================================
--- 9. SALES
+-- 10. SALES
 -- =====================================================
 
 CREATE TABLE sales (
@@ -306,7 +345,7 @@ CREATE TABLE sales (
 ) ENGINE=InnoDB;
 
 -- =====================================================
--- 10. SALE DETAILS
+-- 11. SALE DETAILS
 -- unit_price_net = precio unitario sin IVA
 -- =====================================================
 
@@ -362,7 +401,7 @@ CREATE TABLE sale_details (
 ) ENGINE=InnoDB;
 
 -- =====================================================
--- 11. PAYMENT METHODS
+-- 12. PAYMENT METHODS
 -- =====================================================
 
 CREATE TABLE payment_methods (
@@ -373,7 +412,7 @@ CREATE TABLE payment_methods (
 ) ENGINE=InnoDB;
 
 -- =====================================================
--- 12. SALE PAYMENTS
+-- 13. SALE PAYMENTS
 -- Una venta puede tener varios medios de pago
 -- =====================================================
 
@@ -406,7 +445,7 @@ CREATE TABLE sale_payments (
 ) ENGINE=InnoDB;
 
 -- =====================================================
--- 13. INVENTORY
+-- 14. INVENTORY
 -- average_cost_net = costo promedio ponderado sin IVA
 -- =====================================================
 
@@ -434,7 +473,7 @@ CREATE TABLE inventory (
 ) ENGINE=InnoDB;
 
 -- =====================================================
--- 14. STOCK ADJUSTMENTS
+-- 15. STOCK ADJUSTMENTS
 -- =====================================================
 
 CREATE TABLE stock_adjustments (
@@ -460,7 +499,7 @@ CREATE TABLE stock_adjustments (
 ) ENGINE=InnoDB;
 
 -- =====================================================
--- 15. STOCK ADJUSTMENT DETAILS
+-- 16. STOCK ADJUSTMENT DETAILS
 -- =====================================================
 
 CREATE TABLE stock_adjustment_details (
@@ -494,7 +533,7 @@ CREATE TABLE stock_adjustment_details (
 ) ENGINE=InnoDB;
 
 -- =====================================================
--- 16. STOCK MOVEMENTS
+-- 17. STOCK MOVEMENTS
 -- Cada movimiento tiene un unico origen:
 -- compra, venta o ajuste.
 -- quantity siempre es positiva.

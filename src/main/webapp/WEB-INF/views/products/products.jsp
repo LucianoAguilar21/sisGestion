@@ -21,10 +21,10 @@
     </c:if>
 
     <form class="products-filters" id="product-filters">
-        <label>Código o nombre
+        <label>Nombre
             <input type="search" name="name" placeholder="Buscar por nombre">
         </label>
-        <label>Código interno
+        <label>Código interno o de barras
             <input type="search" name="code" placeholder="Buscar por código">
         </label>
         <label>ID
@@ -38,13 +38,13 @@
         <table class="products-table">
             <thead>
             <tr>
-                <th>ID</th><th>Código</th><th>Nombre</th><th>Categoría</th>
+                <th>ID</th><th>Código</th><th>Códigos de barras</th><th>Nombre</th><th>Proveedor</th><th>Categoría</th>
                 <th>Impuesto</th><th>Precio neto</th><th>Stock</th><th>Estado</th>
                 <c:if test="${isAdmin}"><th>Acciones</th></c:if>
             </tr>
             </thead>
             <tbody id="products-body">
-            <tr><td colspan="${isAdmin ? 9 : 8}" class="products-state">Cargando productos...</td></tr>
+            <tr><td colspan="${isAdmin ? 11 : 10}" class="products-state">Cargando productos...</td></tr>
             </tbody>
         </table>
     </div>
@@ -84,7 +84,7 @@
         body.replaceChildren();
         const row = document.createElement("tr");
         const cell = document.createElement("td");
-        cell.colSpan = isAdmin ? 9 : 8;
+        cell.colSpan = isAdmin ? 11 : 10;
         cell.className = "products-state";
         cell.textContent = message;
         row.appendChild(cell);
@@ -101,7 +101,9 @@
             const row = document.createElement("tr");
             addCell(row, product.id);
             addCell(row, product.code);
+            addCell(row, (product.barCodes || []).join(", "));
             addCell(row, product.name);
+            addCell(row, product.supplier);
             addCell(row, product.category);
             addCell(row, product.taxRateName);
             addCell(row, Number(product.salePriceNet).toLocaleString("es-AR", {

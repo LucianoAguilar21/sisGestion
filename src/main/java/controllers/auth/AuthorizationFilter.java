@@ -10,6 +10,10 @@ import java.io.IOException;
 @WebFilter(urlPatterns = {
         "/products",
         "/products/*",
+        "/categories",
+        "/categories/*",
+        "/suppliers",
+        "/suppliers/*",
         "/users",
         "/users/*"
 })
@@ -40,14 +44,20 @@ public class AuthorizationFilter implements Filter{
                 || "HEAD".equals(req.getMethod())
                 || "OPTIONS".equals(req.getMethod());
         String path = req.getServletPath();
+        boolean isCategoryManagement = path.equals("/categories") || path.startsWith("/categories/");
+        boolean isSupplierManagement = path.equals("/suppliers") || path.startsWith("/suppliers/");
         boolean isUserManagement = path.equals("/users") || path.startsWith("/users/");
         boolean isProductManagementPage = path.endsWith("/create")
                 || path.endsWith("/edit")
                 || path.endsWith("/configuracion");
 
-        if (isUserManagement
-                || (!isReadOnlyRequest && !isAdmin)
-                || (isProductManagementPage && !isAdmin)) {
+        boolean isAdminOnlyRequest = isCategoryManagement
+                || isSupplierManagement
+                || isUserManagement
+                || isProductManagementPage
+                || !isReadOnlyRequest;
+
+        if (isAdminOnlyRequest && !isAdmin) {
             resp.sendError(
                     HttpServletResponse.SC_FORBIDDEN,
                     "Solo un administrador puede acceder a la administración."

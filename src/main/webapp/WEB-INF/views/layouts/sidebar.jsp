@@ -62,6 +62,39 @@
                 </details>
             </li>
 
+            <li class="inventory-menu">
+                <details<c:if test="${fn:contains(currentUri, '/inventory')}"> open</c:if>>
+                    <summary class="sidebar-link inventory-toggle<c:if test="${fn:contains(currentUri, '/inventory')}"> is-active</c:if>">
+                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M4 19V5m0 14h16M7 15l4-4 3 2 5-6"
+                                  stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                            <circle cx="7" cy="15" r="1" fill="currentColor"/>
+                            <circle cx="11" cy="11" r="1" fill="currentColor"/>
+                            <circle cx="14" cy="13" r="1" fill="currentColor"/>
+                            <circle cx="19" cy="7" r="1" fill="currentColor"/>
+                        </svg>
+                        Inventario
+                        <svg class="products-chevron" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="m7 10 5 5 5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </summary>
+                    <ul class="sidebar-submenu">
+                        <li>
+                            <a href="${pageContext.request.contextPath}/inventory/stock"
+                               class="sidebar-sublink<c:if test="${fn:contains(currentUri, '/inventory/stock')}"> is-active</c:if>">
+                                Consultas stock
+                            </a>
+                        </li>
+                        <li>
+                            <a href="${pageContext.request.contextPath}/inventory/movements"
+                               class="sidebar-sublink<c:if test="${fn:contains(currentUri, '/inventory/movements')}"> is-active</c:if>">
+                                Movimientos y ajustes
+                            </a>
+                        </li>
+                    </ul>
+                </details>
+            </li>
+
 
             <c:if test="${role == 'admin'}">
                 <li>

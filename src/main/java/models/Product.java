@@ -2,6 +2,8 @@ package models;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 public class Product {
     private long id;
@@ -10,6 +12,10 @@ public class Product {
     private int taxRateId;
     private String taxRateName;
     private BigDecimal taxRate;
+    private Supplier supplier;
+    private long supplierId;
+    private String supplierName;
+    private List<BarCode> barCodes = new ArrayList<>();
     private String code;
     private String name;
     private String description;
@@ -36,12 +42,33 @@ public class Product {
                    BigDecimal taxRate, String code, String name, String description,
                    BigDecimal salePriceNet, BigDecimal minStock, BigDecimal stock, boolean active,
                    LocalDateTime createdAt, LocalDateTime updatedAt) {
+        this(id, categoryId, categoryName, taxRateId, taxRateName, taxRate, null, 0, null,
+                code, name, description, salePriceNet, minStock, stock, active, createdAt, updatedAt);
+    }
+
+    public Product(long id, int categoryId, String categoryName, int taxRateId, String taxRateName,
+                   BigDecimal taxRate, long supplierId, String supplierName, String code, String name,
+                   String description, BigDecimal salePriceNet, BigDecimal minStock, BigDecimal stock,
+                   boolean active, LocalDateTime createdAt, LocalDateTime updatedAt) {
+        this(id, categoryId, categoryName, taxRateId, taxRateName, taxRate,
+                null, supplierId, supplierName, code, name, description, salePriceNet, minStock,
+                stock, active, createdAt, updatedAt);
+    }
+
+    private Product(long id, int categoryId, String categoryName, int taxRateId, String taxRateName,
+                    BigDecimal taxRate, Supplier supplier, long supplierId, String supplierName,
+                    String code, String name, String description, BigDecimal salePriceNet,
+                    BigDecimal minStock, BigDecimal stock, boolean active,
+                    LocalDateTime createdAt, LocalDateTime updatedAt) {
         this.id = id;
         this.categoryId = categoryId;
         this.categoryName = categoryName;
         this.taxRateId = taxRateId;
         this.taxRateName = taxRateName;
         this.taxRate = taxRate;
+        this.supplier = supplier;
+        this.supplierId = supplierId;
+        this.supplierName = supplierName;
         this.code = code;
         this.name = name;
         this.description = description;
@@ -61,6 +88,21 @@ public class Product {
     public int getTaxRateId() { return taxRateId; }
     public String getTaxRateName() { return taxRateName; }
     public BigDecimal getTaxRate() { return taxRate; }
+    public Supplier getSupplier() { return supplier; }
+    public void setSupplier(Supplier supplier) {
+        this.supplier = supplier;
+        if (supplier != null) {
+            this.supplierId = supplier.getId();
+            this.supplierName = supplier.getBusinessName();
+        }
+    }
+    public long getSupplierId() { return supplier != null ? supplier.getId() : supplierId; }
+    public void setSupplierId(long supplierId) { this.supplierId = supplierId; }
+    public String getSupplierName() { return supplier != null ? supplier.getBusinessName() : supplierName; }
+    public List<BarCode> getBarCodes() { return barCodes; }
+    public void setBarCodes(List<BarCode> barCodes) {
+        this.barCodes = barCodes == null ? new ArrayList<>() : new ArrayList<>(barCodes);
+    }
     public String getCode() { return code; }
     public void setCode(String code) { this.code = code; }
     public String getName() { return name; }

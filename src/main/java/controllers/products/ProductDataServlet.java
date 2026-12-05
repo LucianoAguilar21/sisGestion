@@ -58,6 +58,15 @@ public class ProductDataServlet extends HttpServlet {
                 }
                 json.append(",\"salePriceNet\":").append(decimal(product.getSalePriceNet()))
                         .append(",\"minStock\":").append(decimal(product.getMinStock()))
+                        .append(",\"supplier\":\"").append(escapeJson(product.getSupplierName())).append('"')
+                        .append(",\"barCodes\":[");
+                for (int j = 0; j < product.getBarCodes().size(); j++) {
+                    if (j > 0) {
+                        json.append(',');
+                    }
+                    json.append('"').append(escapeJson(product.getBarCodes().get(j).getCode())).append('"');
+                }
+                json.append(']')
                         .append(",\"stock\":").append(decimal(product.getStock()))
                         .append(",\"active\":").append(product.isActive()).append('}');
             }
